@@ -1,0 +1,270 @@
+/* Redesigned select-game page styles */
+@import url('colors.css');
+
+/* shared theme variables are imported from colors.css */
+
+* {
+    box-sizing: border-box
+}
+
+html,
+body {
+    height: 100%
+}
+
+body {
+    margin: 0;
+    font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    background: var(--bg-1);
+    color: #eaf4fb;
+    -webkit-font-smoothing: antialiased;
+    padding: 1em;
+    display: flex;
+    justify-content: center;
+}
+
+.page-wrap {
+    width: 100%;
+    max-width: var(--max-width)
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    margin-left: 5px
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px
+}
+
+.brand img {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6))
+}
+
+.brand h1 {
+    font-size: 20px;
+    margin: 0;
+    font-weight: 700
+}
+
+.controls {
+    display: flex;
+    margin-right: 20px;
+    align-items: center
+}
+
+.small {
+    font-size: 13px;
+    color: var(--muted)
+}
+
+.btn {
+    background: var(--accent);
+    border-radius: 10px;
+    padding: 10px 14px;
+    border: 0;
+    color: #042628;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45)
+}
+
+/* Ensure anchor-styled buttons don't show link underline and have breathing room */
+.btn {
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn.secondary {
+    background: linear-gradient(90deg, var(--accent-2), #5a1996);
+    color: #e2e7eb
+}
+
+.input {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--muted);
+    min-width: 180px
+}
+
+.main {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 18px;
+    align-items: start
+}
+
+@media (max-width: 920px) {
+    .main {
+        grid-template-columns: 1fr
+    }
+
+    .controls {
+        flex-wrap: wrap
+    }
+}
+
+.panel {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.03)
+}
+
+#games h2 {
+    margin: 0 0 10px 0;
+    font-size: 16px
+}
+
+#gameList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 12px
+}
+
+.game-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.005));
+    border: 1px solid rgba(255, 255, 255, 0.03)
+}
+
+.game-item .meta {
+    flex: 1;
+    min-width: 0
+}
+
+.game-item .meta .title {
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.game-item .meta .sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.game-item .actions {
+    display: flex;
+    gap: 8px;
+    align-items: center
+}
+
+.game-item button {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--accent-2);
+    cursor: pointer
+}
+
+.game-item button.join {
+    background: var(--accent);
+    color: #002827;
+    font-weight: 700
+}
+
+.game-item button.delete {
+    background: #a21313;
+    color: #d5d5d5;
+    font-weight: 700
+}
+
+.game-item button.preview {
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--muted)
+}
+
+.game-item button:hover {
+    transform: translateY(-2px);
+    transition: transform 120ms ease
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    transition: transform 120ms ease
+}
+
+.empty {
+    color: var(--muted);
+    padding: 18px;
+    text-align: center
+}
+
+.sidebar .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px
+}
+
+.footer-note {
+    margin-top: 8px;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 13px
+}
+
+/* small visual tweaks for accessibility */
+button:focus,
+.input:focus {
+    outline: 3px solid rgba(94, 234, 212, 0.12);
+    outline-offset: 2px
+}
+
+/* Simple nav message (appears when transfers fail) */
+.nav-message {
+    display: none;
+    margin-left: 12px;
+    padding: 6px 10px;
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+    border-radius: 4px;
+    font-size: 0.9rem
+}
+
+.nav-message.visible {
+    display: inline-block
+}
+
+/* Message inside the new-game overlay */
+.overlay-message {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+    border-radius: 4px;
+    font-size: 0.95rem
+}
+
+.overlay-message.visible {
+    display: block
+}
+
+/* end */

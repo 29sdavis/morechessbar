@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang='en'>
+
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>Chess</title>
+    <link rel='stylesheet' href='/css/selectGame.css'>
+    <link rel='stylesheet' href='/css/newGame.css'>
+    <link rel="stylesheet" href="/css/colors.css">
+</head>
+
+<body class="with-sidebar">
+    <%- include('partials/sidebar') %>
+        <div id='newGameOverlay' class='overlay'>
+            <div class='overlay-content'>
+                <h1 id="newTitle">New Game</h1>
+                <button class='closebtn' onclick='closeNav()'>&times;</button>
+
+                <input type='text' class='input' id='gameName' placeholder='Enter Room Name...'>
+
+                <div class='checkbox-group'>
+                    <div class='checkbox-item'>
+                        <input type='checkbox' id='chatOn' name='chat' checked>
+                        <label for='chatOn'>Chat enabled</label>
+                    </div>
+                    <div class='checkbox-item'>
+                        <input type='checkbox' id='startWhite' name='white' checked>
+                        <label for='startWhite'>Start as white</label>
+                    </div>
+                    <div class='checkbox-item'>
+                        <input type="checkbox" id='musicOn' name='lockInMusic'>
+                        <label for='musicOn'>Lock in music</label>
+                    </div>
+                </div>
+
+                <input type='text' class='input' id='time' placeholder='How many minutes?'>
+                <button id='newPublicGame' class='btn' onclick="newGame('public')">New Public Game</button>
+                <button id='newPrivateGame' class='btn secondary' onclick="newGame('private')">New Private Game</button>
+            </div>
+        </div>
+
+        <!-- <span onclick='openNav()'>open</span> -->
+
+        <div class='page-wrap'>
+            <header class='header'>
+                <div class='brand'>
+                    <img src='/img/basic/white_rook.png' alt='logo'>
+                    <h1>Chessbar — Select a Game</h1>
+                </div>
+
+            </header>
+
+            <main class='main'>
+                <section class='panel' id='games'>
+                    <h2>Available Games</h2>
+                    <ul id='gameList'></ul>
+                </section>
+
+            <aside class='sidebar'>
+
+                <div class='panel'>
+                    <label for='joinCodeInput' class='small'>Join by code</label>
+                    <input class='input' type='text' id='joinCodeInput' placeholder='Enter Join Code'>
+                    <div style='display:flex;gap:8px'>
+                        <button id='joinGameButton' class='btn' onclick='joinGame()'>Join</button>
+                        <button class='btn secondary' onclick='location.reload()'>Refresh</button>
+                    </div>
+                    <div class='footer-note'>Public games are visible to everyone. Private games require the join code.
+                    </div>
+
+                    <label class="small">Create a new game</label>
+                    <button id='newPublicGame' class='btn' onclick='openNav()'>New Game</button>
+
+                    <hr style="border:none;border-top:1px solid rgba(255,255,255,0.12);margin:16px 0">
+
+                    <label class="small">Play vs Bot</label>
+                    <select id="botDifficulty" class="input" style="margin-bottom:8px">
+                        <option value="easy">Easy — random moves</option>
+                        <option value="medium" selected>Medium — looks 1 move ahead</option>
+                        <option value="hard">Hard — looks 2 moves ahead</option>
+                    </select>
+                    <label class="checkbox-item" style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                        <input type="checkbox" id="botStartWhite" checked>
+                        <span>Play as white</span>
+                    </label>
+                    <button class="btn" onclick="newBotGame()">Play vs Bot</button>
+                    <div class="footer-note">Free singleplayer practice. No tokens required.</div>
+                </div>
+            </aside>
+        </main>
+    </div>
+    <%- include('partials/notificationPopup') %>
+</body>
+<script src='/socket.io/socket.io.js'></script>
+<script src='js/socket.js'></script>
+<script src='/js/sidebar.js'></script>
+
+<script src='js/gameList.js'></script>
+
+<script>
+    // const payPin = document.getElementById('payPin')
+    const joinCodeInput = document.getElementById('joinCodeInput');
+    const gameName = document.getElementById('gameName')
+    const chatOn = document.getElementById('chatOn')
+    const startWhite = document.getElementById('startWhite')
+    const timeAmount = document.getElementById('time')
+    const musicOn = document.getElementById('musicOn')
+
+
+    function newGame(visibility) {
+        socket.emit('newGame', visibility, gameName.value.trim(), chatOn.checked, startWhite.checked, musicOn.checked, timeAmount.value * 60)
+    }
+
+    function newBotGame() {
+        const difficulty = (document.getElementById('botDifficulty') || {}).value || 'medium'
+        const asWhite = document.getElementById('botStartWhite')
+            ? document.getElementById('botStartWhite').checked
+            : true
+        const mins = timeAmount && timeAmount.value ? Number(timeAmount.value) : null
+        const t = Number.isFinite(mins) && mins > 0 ? mins * 60 : null
+        socket.emit('newBotGame', difficulty, asWhite, t)
+    }
+
+    function joinGame() {
+        const code = joinCodeInput.value.trim();
+        if (code) {
+            window.location.href = `/game?code=${encodeURIComponent(code)}`;
+        }
+    }
+
+    const pinInput = document.getElementById('pinInput')
+
+    function savePin() {
+        let d = new Date()
+        d.setTime(d.getTime() + (365 * 24 * 60 * 60 * 1000))
+        let expires = 'expires=' + d.toUTCString()
+
+        const PIN = pinInput.value
+        if (!!Number(PIN)) {
+            document.cookie = `pin=${PIN};${expires};path=/`
+        }
+    }
+</script>
+
+<script>
+    function openNav() {
+        document.getElementById('newGameOverlay').classList.add('active');
+    }
+
+    function closeNav() {
+        document.getElementById('newGameOverlay').classList.remove('active');
+    }
+
+</script>
+
+</html>

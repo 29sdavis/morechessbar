@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang='en'>
+
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>Admin - Chessbar</title>
+    <link rel='stylesheet' href='/css/profile.css'>
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/colors.css">
+</head>
+
+<body class="with-sidebar">
+    <%- include('partials/sidebar') %>
+        <div class="admin-container">
+            <div class="admin-header">
+                <h1>Admin dashboard</h1>
+                <p>Signed in as: <strong>
+                        <%= (user && user.displayName) || (user && user.display_name) || (user && user.email)
+                            || 'Unknown' %>
+                    </strong></p>
+            </div>
+
+            <div id="table-container">
+                <div class="players-bar">
+                    <h2>Players <button id="addFakeBtn"
+                            style="margin-left:12px;font-size:12px;padding:4px 8px;display:none">Add 50 test
+                            users</button></h2>
+                    <div class="users-toolbar">
+                        <label for="searchInput" style="font-weight:600;margin-right:4px">Search</label>
+                        <input id="searchInput" placeholder="Name or ID"
+                            style="padding:6px;border-radius:4px;border:1px solid #666;min-width:180px">
+                        <select id="searchMode" style="padding:6px;border-radius:4px;border:1px solid #666">
+                            <option value="name">Name</option>
+                            <option value="id">ID</option>
+                        </select>
+                        <button id="clearSearch" style="padding:6px 8px;font-size:12px">Clear</button>
+                    </div>
+                </div>
+                <div class="users-table-wrap">
+                    <table id="usersTable" style="width:100%; border-collapse:collapse">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left">Name</th>
+                                <th style="text-align:right">Wins</th>
+                                <th style="text-align:right">Losses</th>
+                                <th style="text-align:right">Draws</th>
+                                <th style="text-align:right">Started</th>
+                                <th style="text-align:right">Finished</th>
+                                <th style="text-align:center">Tokens</th>
+                                <th style="text-align:center">Award</th>
+                                <th style="text-align:center">Set</th>
+                                <th style="text-align:right">ID</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <a href='/' class='small back-link'
+                style='margin-top:18px;display:inline-block;text-decoration:none;color:var(--muted)'>← Back to games</a>
+        </div>
+
+        <script>
+            let currentUsers = []
+
+        function createRowElement(u) {
+            const tr = document.createElement('tr')
+            tr.innerHTML = `
+                <td><a href="/profile?usr=${u.formbar_id}" class="user-link" title="View profile">${u.display_name || u.displayName || ''}</a></td>
+                <td style="text-align:right">${u.wins || 0}</td>
+                <td style="text-align:right">${u.losses || 0}</td>
+                <td style="text-align:right">${u.draws || u.draws === 0 ? u.draws : 0}</td>
+                <td style="text-align:right">${u.started || 0}</td>
+                <td style="text-align:right">${u.finished || 0}</td>
+                <td style="text-align:right">${u.tokens}</td>
+                <td style="text-align:center">
+                    <input type="number" value="1" min="1" style="width:50px" class="award-amt">
+                    <button class="award-btn">Award</button>
+                </td>
+                <td style="text-align:center">
+                    <input type="number" value="${u.tokens || 0}" min="0" style="width:100px" class="set-amt">
+                    <button class="set-btn">Set</button>
+                </td>
+                <td style="text-align:right">${u.formbar_id}</td>
+            `
+
+                // Award handler
+                tr.querySelector('.award-btn').addEventListener('click', async () => {
+                    const amt = Number(tr.querySelector('.award-amt').value) || 1
+                    if (u._fake) {
+                        u.tokens = (u.tokens || 0) + amt
+                        renderUsers(currentUsers)
+                        return
+                    }
+                    const resp = await fetch(`/admin/users/${u.formbar_id}/add`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ amount: amt })
+                    })
+                    if (!resp.ok) return alert('Failed to award tokens')
+                    await loadUsers()
+                })
+
+                // Set handler
+                tr.querySelector('.set-btn').addEventListener('click', async () => {
+                    const tokens = Number(tr.querySelector('.set-amt').value) || 0
+                    if (u._fake) {
+                        u.tokens = tokens
+                        renderUsers(currentUsers)
+                        return
+                    }
+                    const resp = await fetch(`/admin/users/${u.formbar_id}/set`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ tokens })
+                    })
+                    if (!resp.ok) return alert('Failed to set tokens')
+                    await loadUsers()
+                })
+
+                return tr
+            }
+
+            function getFilteredUsers() {
+                const qEl = document.getElementById('searchInput')
+                const modeEl = document.getElementById('searchMode')
+                if (!qEl || !modeEl) return currentUsers
+                const q = (qEl.value || '').trim().toLowerCase()
+                const mode = modeEl.value || 'name'
+                if (!q) return currentUsers
+                if (mode === 'id') {
+                    return currentUsers.filter(u => (u.formbar_id || '').toString().toLowerCase().includes(q))
+                }
+                return currentUsers.filter(u => ((u.display_name || u.displayName || '')).toString().toLowerCase().includes(q))
+            }
+
+            function renderUsers(users) {
+                const tbody = document.querySelector('#usersTable tbody')
+                tbody.innerHTML = ''
+                const list = Array.isArray(users) ? users : getFilteredUsers()
+                list.forEach(u => {
+                    const tr = createRowElement(u)
+                    tbody.appendChild(tr)
+                })
+            }
+
+            async function loadUsers() {
+                try {
+                    const res = await fetch('/admin/users')
+                    if (!res.ok) {
+                        const txt = await res.text()
+                        alert('Failed to load users: ' + txt)
+                        return
+                    }
+                    const data = await res.json()
+                    currentUsers = data.users || []
+                    renderUsers(currentUsers)
+                } catch (err) {
+                    console.error(err)
+                    alert('Error loading users')
+                }
+            }
+
+            function generateFakeUsers(n) {
+                const start = currentUsers.length + 1
+                for (let i = 0; i < n; i++) {
+                    const id = `T${start + i}-${Math.floor(Math.random() * 90000) + 10000}`
+                    currentUsers.push({
+                        formbar_id: id,
+                        display_name: `Test User ${start + i}`,
+                        tokens: Math.floor(Math.random() * 200),
+                        wins: Math.floor(Math.random() * 50),
+                        losses: Math.floor(Math.random() * 50),
+                        draws: Math.floor(Math.random() * 20),
+                        started: Math.floor(Math.random() * 200),
+                        finished: Math.floor(Math.random() * 200),
+                        _fake: true
+                    })
+                }
+                renderUsers()
+            }
+
+            document.getElementById('addFakeBtn').addEventListener('click', () => generateFakeUsers(50))
+
+            // Show/hide the test-users button when the user presses the backtick (`) key.
+            // Ignore keypresses when typing into inputs/textareas or contenteditable areas.
+            document.addEventListener('keydown', (e) => {
+                const isBacktick = e.key === '`' || e.code === 'Backquote'
+                if (!isBacktick) return
+                const active = document.activeElement
+                if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return
+                const btn = document.getElementById('addFakeBtn')
+                if (!btn) return
+                // Toggle visibility
+                if (btn.style.display === 'none' || getComputedStyle(btn).display === 'none') {
+                    btn.style.display = ''
+                    // Small focus so the user can press it with Enter if desired
+                    btn.focus()
+                } else {
+                    btn.style.display = 'none'
+                }
+            })
+
+            // Search handlers
+            const searchInput = document.getElementById('searchInput')
+            const searchMode = document.getElementById('searchMode')
+            const clearBtn = document.getElementById('clearSearch')
+            if (searchInput && searchMode) {
+                searchInput.addEventListener('input', () => renderUsers())
+                searchMode.addEventListener('change', () => renderUsers())
+                clearBtn.addEventListener('click', () => { searchInput.value = ''; renderUsers() })
+            }
+
+        loadUsers()
+    </script>
+    <script src='/js/sidebar.js'></script>
+</body>
+
+</html>
